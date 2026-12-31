@@ -78,6 +78,7 @@ fun InitialFocus(fr: FocusRequester, key: Any? = Unit) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun LumenApp(state: AppState) {
     val colors = Themes[state.theme] ?: Themes.getValue("nuit")
@@ -87,6 +88,7 @@ fun LumenApp(state: AppState) {
         LocalColors provides colors,
         LocalState provides state,
         LocalDensity provides Density(density.density, density.fontScale * (if (state.bigText) 1.18f else 1f)),
+        androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides MinimalBringIntoView,
     ) {
         Box(
             Modifier
@@ -221,11 +223,11 @@ fun ToastHost(state: AppState) {
             visible = false
         }
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = visible && t != null,
-            enter = fadeIn() + slideInVertically { -it },
-            exit = fadeOut() + slideOutVertically { -it },
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
         ) {
             Text(
                 t?.second ?: "",
@@ -233,7 +235,7 @@ fun ToastHost(state: AppState) {
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 16.sp,
                 modifier = Modifier
-                    .padding(top = 86.dp)
+                    .padding(bottom = 40.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(c.bg.copy(alpha = 0.92f))
                     .padding(horizontal = 22.dp, vertical = 12.dp),

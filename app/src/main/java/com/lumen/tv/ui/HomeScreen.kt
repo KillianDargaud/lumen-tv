@@ -274,7 +274,7 @@ private fun Hero(state: AppState, featured: List<Movie>, focus: FocusRequester) 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 ActionButton(
                     "Lecture", icon = Icons.Filled.PlayArrow, primary = true, onImage = true, focusRequester = focus,
-                    onFocusChange = { heroFocused = it },
+                    onFocusChange = { heroFocused = it }, up = state.topFocus,
                     onClick = {
                         val p = state.progress["movie:${m.id}"]
                         if (p != null && p.position > 60_000) state.askResume(p) else state.playMovie(m)
@@ -282,7 +282,7 @@ private fun Hero(state: AppState, featured: List<Movie>, focus: FocusRequester) 
                 )
                 ActionButton(
                     "Détails", icon = Icons.Filled.Info, onImage = true,
-                    onFocusChange = { heroFocused = it },
+                    onFocusChange = { heroFocused = it }, up = state.topFocus,
                     onClick = { state.go(Screen.MovieDetail(m)) },
                 )
             }

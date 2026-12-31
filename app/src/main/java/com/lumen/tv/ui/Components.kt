@@ -45,6 +45,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -86,6 +87,7 @@ fun Focusable(
     onLongClick: (() -> Unit)? = null,
     focusRequester: FocusRequester? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
+    up: FocusRequester? = null,
     content: @Composable BoxScope.(focused: Boolean) -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -109,6 +111,7 @@ fun Focusable(
             .clip(shape)
             .then(if (outline && focused) Modifier.border(3.dp, c.ink.copy(alpha = 0.9f), shape) else Modifier)
             .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+            .then(if (up != null) Modifier.focusProperties { this.up = up } else Modifier)
             .onFocusChanged {
                 if (focused != it.isFocused) {
                     focused = it.isFocused
@@ -132,7 +135,6 @@ fun Focusable(
                         val held = if (downAt == 0L) 0L else now - downAt
                         downAt = 0L
                         if (!longFired) {
-                            android.util.Log.d("LUMENKEY", "Focusable OK (maintenu ${held} ms)")
                             if (onLongClick != null && held > 600) onLongClick() else onClick()
                         }
                         longFired = false
@@ -362,9 +364,9 @@ fun WideCard(
 }
 
 @Composable
-fun Chip(text: String, selected: Boolean, onClick: () -> Unit, focusRequester: FocusRequester? = null) {
+fun Chip(text: String, selected: Boolean, onClick: () -> Unit, focusRequester: FocusRequester? = null, up: FocusRequester? = null) {
     val c = LocalColors.current
-    Focusable(onClick = onClick, shape = RoundedCornerShape(11.dp), focusedScale = 1.07f, outline = false, focusRequester = focusRequester) { f ->
+    Focusable(onClick = onClick, shape = RoundedCornerShape(11.dp), focusedScale = 1.07f, outline = false, focusRequester = focusRequester, up = up) { f ->
         Text(
             text,
             color = if (f || selected) (if (f) c.bg else c.ink) else c.mute,
@@ -389,6 +391,7 @@ fun ActionButton(
     onImage: Boolean = false,
     focusRequester: FocusRequester? = null,
     onFocusChange: ((Boolean) -> Unit)? = null,
+    up: FocusRequester? = null,
 ) {
     val c = LocalColors.current
     Focusable(
@@ -399,6 +402,7 @@ fun ActionButton(
         outline = false,
         focusRequester = focusRequester,
         onFocusChange = onFocusChange,
+        up = up,
     ) { f ->
         val bg = when {
             f -> if (onImage) Color.White else c.ink
@@ -518,3 +522,18 @@ fun Modifier.dpadNav(up: (() -> Unit)? = null, down: (() -> Unit)? = null): Modi
 
 fun FocusManager.down() { moveFocus(FocusDirection.Down) }
 fun FocusManager.up() { moveFocus(FocusDirection.Up) }
+
+/** Défilement minimal : la liste ne bouge que si l'élément sélectionné sort de l'écran. */
+@OptIn(ExperimentalFoundationApi::class)
+val MinimalBringIntoView = object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val margin = 48f
+        val trailing = offset + size
+        return when {
+            offset >= 0f && trailing <= containerSize -> 0f
+            size > containerSize -> offset
+            offset < 0f -> offset - margin
+            else -> trailing - containerSize + margin
+        }
+    }
+}

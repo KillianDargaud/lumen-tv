@@ -66,6 +66,7 @@ fun TvField(
     modifier: Modifier = Modifier,
     secret: Boolean = false,
     focusRequester: FocusRequester? = null,
+    up: FocusRequester? = null,
 ) {
     val c = LocalColors.current
     Focusable(
@@ -74,6 +75,7 @@ fun TvField(
         shape = RoundedCornerShape(12.dp),
         focusedScale = 1.03f,
         focusRequester = focusRequester,
+        up = up,
     ) { f ->
         Column(
             Modifier
@@ -116,8 +118,7 @@ fun TvKeyboard(
     val fr = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        val r = runCatching { fr.requestFocus() }
-        android.util.Log.d("LUMENKEY", "clavier '$title' focus demandé : ${r.isSuccess} ${r.exceptionOrNull()?.message ?: ""}")
+        runCatching { fr.requestFocus() }
     }
     BackHandler { onClose() }
 
@@ -142,10 +143,8 @@ fun TvKeyboard(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.75f))
             .focusRequester(fr)
-            .onFocusChanged { android.util.Log.d("LUMENKEY", "clavier '$title' focus=${it.isFocused}") }
             .focusable()
             .onPreviewKeyEvent { e ->
-                android.util.Log.d("LUMENKEY", "clavier '$title' ${e.type} ${e.key} avant=($row,$col)")
                 if (e.key == Key.Back) return@onPreviewKeyEvent false
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                 when (e.key) {

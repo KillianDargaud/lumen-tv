@@ -69,6 +69,7 @@ fun SearchScreen(state: AppState) {
                 { typing = true },
                 modifier = Modifier.padding(horizontal = EDGE.dp),
                 focusRequester = fr,
+                up = state.topFocus,
             )
         }
         if (q.length >= 2 && chans.isEmpty() && movies.isEmpty() && series.isEmpty()) {
@@ -128,8 +129,9 @@ private fun SettingsBlock(title: String, subtitle: String? = null, content: @Com
 
 @Composable
 private fun Options(vararg opts: Triple<String, Boolean, () -> Unit>, first: FocusRequester? = null) {
+    val top = LocalState.current.topFocus
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        opts.forEachIndexed { i, (label, on, action) -> Chip(label, on, action, if (i == 0) first else null) }
+        opts.forEachIndexed { i, (label, on, action) -> Chip(label, on, action, if (i == 0) first else null, up = if (first != null) top else null) }
     }
 }
 
@@ -279,14 +281,14 @@ fun HistoryScreen(state: AppState) {
         }
         item {
             Row(Modifier.padding(horizontal = EDGE.dp, vertical = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(if (state.historyOn) "Mettre en pause" else "Reprendre l’enregistrement", !state.historyOn, { state.setHistoryEnabled(!state.historyOn) }, first)
+                Chip(if (state.historyOn) "Mettre en pause" else "Reprendre l’enregistrement", !state.historyOn, { state.setHistoryEnabled(!state.historyOn) }, first, up = state.topFocus)
                 if (state.history.isNotEmpty()) {
                     Chip(if (confirm) "Confirmer : tout effacer" else "Tout effacer", confirm, {
                         if (confirm) {
                             state.clearHistory()
                             confirm = false
                         } else confirm = true
-                    })
+                    }, up = state.topFocus)
                 }
             }
         }

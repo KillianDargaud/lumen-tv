@@ -72,6 +72,7 @@ private fun <T> CatalogGrid(
     val c = LocalColors.current
     val first = remember { FocusRequester() }
     InitialFocus(first, selected)
+    val top = LocalState.current.topFocus
     Column(
         Modifier
             .fillMaxSize()
@@ -81,8 +82,8 @@ private fun <T> CatalogGrid(
             contentPadding = PaddingValues(horizontal = EDGE.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Chip("Ajouts récents", selected == "recent", { onSelect("recent") }, if (entries.isEmpty()) first else null) }
-            items(cats, key = { it.id }) { cat -> Chip(cat.name, selected == cat.id, { onSelect(cat.id) }) }
+            item { Chip("Ajouts récents", selected == "recent", { onSelect("recent") }, if (entries.isEmpty()) first else null, up = top) }
+            items(cats, key = { it.id }) { cat -> Chip(cat.name, selected == cat.id, { onSelect(cat.id) }, up = top) }
         }
         if (entries.isEmpty()) {
             Text("Rien à afficher ici.", color = c.mute, fontSize = 17.sp, modifier = Modifier.padding(EDGE.dp))
@@ -216,13 +217,13 @@ fun MovieDetailScreen(state: AppState, m: Movie) {
                 ActionButton(
                     if (p != null) "Reprendre à ${clock(p.position)}" else "Lecture",
                     icon = Icons.Filled.PlayArrow, primary = true, onImage = true, focusRequester = playFocus,
-                    onClick = { state.playMovie(m) },
+                    onClick = { state.playMovie(m) }, up = state.topFocus,
                 )
-                if (p != null) ActionButton("Depuis le début", icon = Icons.Filled.Refresh, onImage = true, onClick = { state.playMovie(m, fromStart = true) })
+                if (p != null) ActionButton("Depuis le début", icon = Icons.Filled.Refresh, onImage = true, onClick = { state.playMovie(m, fromStart = true) }, up = state.topFocus)
                 ActionButton(
                     if (fav) "Dans ma liste" else "Ma liste",
                     icon = if (fav) Icons.Filled.Check else Icons.Filled.FavoriteBorder, onImage = true,
-                    onClick = { state.toggleFav(key) },
+                    onClick = { state.toggleFav(key) }, up = state.topFocus,
                 )
             }
         }
@@ -277,12 +278,12 @@ fun SeriesDetailScreen(state: AppState, s: Series) {
                                 else -> "Regarder S${target.season} É${target.num}"
                             },
                             icon = Icons.Filled.PlayArrow, primary = true, onImage = true, focusRequester = playFocus,
-                            onClick = { target?.let { state.playEpisode(s, it) } },
+                            onClick = { target?.let { state.playEpisode(s, it) } }, up = state.topFocus,
                         )
                         ActionButton(
                             if (fav) "Dans ma liste" else "Ma liste",
                             icon = if (fav) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder, onImage = true,
-                            onClick = { state.toggleFav(key) },
+                            onClick = { state.toggleFav(key) }, up = state.topFocus,
                         )
                     }
                 }

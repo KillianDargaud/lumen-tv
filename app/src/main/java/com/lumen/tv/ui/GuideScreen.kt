@@ -55,7 +55,8 @@ fun GuideScreen(state: AppState) {
     InitialFocus(first, state.guideCat)
 
     val favIds = state.favorites.filter { it.startsWith("live:") }.mapNotNull { it.removePrefix("live:").toIntOrNull() }.toSet()
-    val channels: List<Channel> = when (state.guideCat) {
+    val cat = if (state.guideCat == "fav" && favIds.isEmpty()) "all" else state.guideCat
+    val channels: List<Channel> = when (cat) {
         "fav" -> v.channels.filter { it.id in favIds }
         "all" -> v.channels
         else -> v.channelsByCat[state.guideCat].orEmpty()
@@ -70,10 +71,10 @@ fun GuideScreen(state: AppState) {
             contentPadding = PaddingValues(horizontal = EDGE.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Chip("Favoris", state.guideCat == "fav", { state.guideCat = "fav" }, if (channels.isEmpty()) first else null) }
-            item { Chip("Toutes", state.guideCat == "all", { state.guideCat = "all" }) }
-            items(v.liveCats, key = { it.id }) { cat ->
-                Chip(cat.name, state.guideCat == cat.id, { state.guideCat = cat.id })
+            item { Chip("Favoris", cat == "fav", { state.guideCat = "fav" }, if (channels.isEmpty()) first else null, up = state.topFocus) }
+            item { Chip("Toutes", cat == "all", { state.guideCat = "all" }, up = state.topFocus) }
+            items(v.liveCats, key = { it.id }) { lc ->
+                Chip(lc.name, cat == lc.id, { state.guideCat = lc.id }, up = state.topFocus)
             }
         }
         // Heures
@@ -94,7 +95,7 @@ fun GuideScreen(state: AppState) {
         }
         if (channels.isEmpty()) {
             Text(
-                if (state.guideCat == "fav") "Aucune chaîne favorite. Dans une catégorie, fais un appui long sur OK pour ajouter une chaîne."
+                if (cat == "fav") "Aucune chaîne favorite. Dans une catégorie, fais un appui long sur OK pour ajouter une chaîne."
                 else "Aucune chaîne dans cette catégorie.",
                 color = c.mute, fontSize = 17.sp, modifier = Modifier.padding(EDGE.dp),
             )
