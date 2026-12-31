@@ -116,7 +116,6 @@ fun TvKeyboard(
     val fr = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        delay(60)
         val r = runCatching { fr.requestFocus() }
         android.util.Log.d("LUMENKEY", "clavier '$title' focus demandé : ${r.isSuccess} ${r.exceptionOrNull()?.message ?: ""}")
     }

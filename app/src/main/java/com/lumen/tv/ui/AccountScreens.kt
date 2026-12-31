@@ -110,6 +110,8 @@ fun LoginScreen(state: AppState) {
                     .padding(horizontal = 56.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                val version = remember { runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "" }
                 Text("Connexion", color = c.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 Text("Les identifiants Xtream Codes de ton abonnement.", color = c.mute, fontSize = 15.sp)
                 Spacer(Modifier.height(18.dp))
@@ -128,6 +130,7 @@ fun LoginScreen(state: AppState) {
                     primary = true,
                     focusRequester = frs[3],
                 )
+                Text("Version $version", color = c.mute, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp))
             }
         }
         if (editing >= 0) {

@@ -212,6 +212,7 @@ class TvFlowTest {
         // 2. Saisie avec le clavier de l'appli
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         waitText("Flèches : choisir")
+        compose.waitForIdle()
         shot("clavier")
         typeOnScreen("http://127.0.0.1:${server.port}")
         compose.waitForIdle()
