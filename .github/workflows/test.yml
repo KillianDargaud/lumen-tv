@@ -3,6 +3,9 @@ name: Tester sur Android TV
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   tv:
     runs-on: ubuntu-latest
@@ -26,7 +29,7 @@ jobs:
       - name: Lancer sur une box Android TV simulée
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          api-level: 28
           target: android-tv
           arch: x86
           profile: tv_1080p
@@ -39,6 +42,20 @@ jobs:
             mkdir -p out/shots
             adb pull /data/local/tmp/shots out/ || true
             adb logcat -d -s LUMENTEST:* AndroidRuntime:E > out/report.txt || true
+            echo '===== RAPPORT ====='
+            cat out/report.txt || true
+      - name: Publier les captures sur la branche resultats
+        if: always()
+        run: |
+          git config user.name "Lumen CI"
+          git config user.email "ci@lumen.local"
+          mkdir -p /tmp/res && cp -r out/. /tmp/res/ || true
+          git checkout --orphan resultats
+          git rm -rf --cached . > /dev/null
+          rm -rf resultats && mkdir resultats && cp -r /tmp/res/. resultats/ || true
+          git add -f resultats
+          git commit -m "Résultats du test ${{ github.run_number }}" || true
+          git push -f origin resultats
       - uses: actions/upload-artifact@v4
         if: always()
         with:

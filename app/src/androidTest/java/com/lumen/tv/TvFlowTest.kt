@@ -153,11 +153,19 @@ class TvFlowTest {
         if (!ok) problems.add("$step : focus sur « $f » au lieu de « $contains »")
     }
 
+    private fun screenTexts(): String = try {
+        compose.onAllNodes(androidx.compose.ui.test.hasText("", substring = true)).fetchSemanticsNodes()
+            .mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { t -> t.text } }
+            .joinToString(" / ")
+    } catch (e: Throwable) {
+        "(illisible: ${e.message})"
+    }
+
     private fun waitText(text: String, timeout: Long = 20_000): Boolean = try {
         compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         true
     } catch (e: Throwable) {
-        log("ÉCHEC attente du texte « $text »")
+        log("ÉCHEC attente du texte « $text » — à l’écran : ${screenTexts()}")
         problems.add("Texte « $text » jamais affiché")
         false
     }
@@ -187,6 +195,7 @@ class TvFlowTest {
         inst.sendStringSync("http://127.0.0.1:${server.port}")
         compose.waitForIdle()
         shot("clavier_serveur")
+        log("Clavier serveur → ${screenTexts()}")
         // Valider avec la touche OK du clavier à l'écran (ligne 6, 4e touche)
         press(KeyEvent.KEYCODE_DPAD_DOWN, 5)
         press(KeyEvent.KEYCODE_DPAD_RIGHT, 3)
@@ -211,10 +220,14 @@ class TvFlowTest {
         press(KeyEvent.KEYCODE_DPAD_LEFT, 1)
         press(KeyEvent.KEYCODE_DPAD_CENTER) // o
         shot("clavier_motdepasse")
+        log("Clavier mot de passe → ${screenTexts()}")
         press(KeyEvent.KEYCODE_DPAD_DOWN, 4) // ligne du bas, colonne coincée sur « OK »
         press(KeyEvent.KEYCODE_DPAD_CENTER) // OK → connexion
 
         // 3. Profils
+        Thread.sleep(1500)
+        log("Après validation → écran : ${screenTexts()}")
+        shot("apres_validation")
         val profiles = waitText("Qui regarde", 30_000)
         shot("profils")
         if (profiles) {
