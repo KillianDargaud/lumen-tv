@@ -175,7 +175,6 @@ fun PlayerScreen(state: AppState, item: PlayItem) {
     }
 
     LaunchedEffect(Unit) {
-        delay(50)
         runCatching { fr.requestFocus() }
         if (item.seriesId >= 0) {
             state.catalog?.series?.firstOrNull { it.id == item.seriesId }?.let { state.loadSeriesInfo(it) }
@@ -246,7 +245,6 @@ fun PlayerScreen(state: AppState, item: PlayItem) {
             .focusable()
             .onPreviewKeyEvent { e ->
                 val k = e.key
-                if (e.type == KeyEventType.KeyDown) android.util.Log.d("LUMENKEY", "lecteur ${item.key} touche $k overlay=$overlay guide=$guide")
                 if (k == Key.Back) return@onPreviewKeyEvent false
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                 lastTouch = System.currentTimeMillis()

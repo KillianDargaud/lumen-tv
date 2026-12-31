@@ -259,7 +259,6 @@ fun ResumeDialog(state: AppState, p: com.lumen.tv.data.Progress) {
         }
     }
     LaunchedEffect(Unit) {
-        delay(60)
         runCatching { fr.requestFocus() }
     }
     BackHandler { state.closeResume() }

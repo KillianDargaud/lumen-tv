@@ -406,7 +406,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     // ---------------- Lecture ----------------
     fun playChannel(ch: Channel) {
-        android.util.Log.d("LUMENKEY", "playChannel ${ch.id} ${ch.name} api=${account != null}")
         val a = api() ?: return
         resume = null
         playing = PlayItem(
@@ -424,7 +423,6 @@ class AppState(app: Application) : AndroidViewModel(app) {
 
     fun zap(delta: Int) {
         val list = zapList()
-        android.util.Log.d("LUMENKEY", "zap $delta depuis ${playing?.channelId} liste=${list.map { it.id }}")
         if (list.isEmpty()) return
         val i = list.indexOfFirst { it.id == playing?.channelId }
         val next = list[((if (i < 0) 0 else i) + delta + list.size) % list.size]

@@ -182,6 +182,17 @@ class TvFlowTest {
         "(illisible: ${e.message})"
     }
 
+    private fun goToTab(name: String) {
+        repeat(6) {
+            if (focused().contains("Accueil") || focused().contains("Guide TV") || focused().contains("Films") || focused().contains("Séries")) return@repeat
+            press(KeyEvent.KEYCODE_DPAD_UP)
+        }
+        repeat(5) {
+            if (focused().startsWith(name)) return
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        }
+    }
+
     private fun waitText(text: String, timeout: Long = 20_000): Boolean = try {
         compose.waitUntil(timeout) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         true
@@ -298,11 +309,7 @@ class TvFlowTest {
             if (!waitText("Toutes", 5000)) problems.add("Le lecteur ne revient pas au Guide TV")
 
             // 6. Films → fiche → lecture
-            press(KeyEvent.KEYCODE_DPAD_UP, 2)
-            log("Haut vers onglets → ${focused()}")
-            press(KeyEvent.KEYCODE_DPAD_UP)
-            expectFocus("Onglets depuis le guide", "Guide TV")
-            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            goToTab("Films")
             expectFocus("Onglet Films", "Films")
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             waitText("Ajouts récents")
@@ -310,7 +317,7 @@ class TvFlowTest {
             shot("films")
             expectFocus("Grille films", "Le Dernier Phare")
             press(KeyEvent.KEYCODE_DPAD_RIGHT)
-            log("Films droite → ${focused()}")
+            expectFocus("Films droite", "Minuit")
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             Thread.sleep(2500)
             shot("fiche_film")
@@ -318,18 +325,42 @@ class TvFlowTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             Thread.sleep(2500)
             shot("lecteur_film")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            shot("lecteur_film_controles")
             press(KeyEvent.KEYCODE_BACK)
-            Thread.sleep(1000)
-            log("Après film → ${focused()}")
+            Thread.sleep(1500)
             expectFocus("Retour sur la fiche", "Lecture")
-
-            // 7. Réglages
-            press(KeyEvent.KEYCODE_DPAD_UP)
-            log("Fiche haut → ${focused()}")
             press(KeyEvent.KEYCODE_BACK)
-            Thread.sleep(1000)
-            press(KeyEvent.KEYCODE_DPAD_UP, 3)
-            log("Avant réglages → ${focused()}")
+            Thread.sleep(1500)
+
+            // 7. Séries → fiche
+            goToTab("Séries")
+            expectFocus("Onglet Séries", "Séries")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            Thread.sleep(1500)
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            waitText("Épisode 1", 10_000)
+            Thread.sleep(1500)
+            shot("fiche_serie")
+            expectFocus("Fiche série", "Regarder")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            log("Série bas → ${focused()}")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            log("Série bas 2 → ${focused()}")
+            shot("fiche_serie_episodes")
+            press(KeyEvent.KEYCODE_BACK)
+            Thread.sleep(1500)
+
+            // 8. Réglages
+            repeat(6) { if (!focused().contains("Séries")) press(KeyEvent.KEYCODE_DPAD_UP) }
+            press(KeyEvent.KEYCODE_DPAD_RIGHT, 2)
+            log("Icône → ${focused()}")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            Thread.sleep(2000)
+            shot("reglages")
+            log("Réglages → ${focused()}")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, 3)
+            shot("reglages_bas")
         }
 
         log("RÉSUMÉ : ${if (problems.isEmpty()) "tout fonctionne" else problems.joinToString(" ; ")}")
