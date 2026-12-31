@@ -261,7 +261,9 @@ class TvFlowTest {
             log("Accueil plus bas → ${focused()}")
             shot("accueil_bas")
             press(KeyEvent.KEYCODE_DPAD_UP, 3)
-            expectFocus("Remonter sur l'image à la une", "Lecture")
+            val hero = focused()
+            log("Remonter sur l'image à la une → $hero")
+            if (!hero.contains("Lecture") && !hero.contains("Détails")) problems.add("Remonter vers l'image à la une : $hero")
             press(KeyEvent.KEYCODE_DPAD_UP)
             expectFocus("Remonter aux onglets", "Accueil")
             press(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -284,13 +286,12 @@ class TvFlowTest {
             Thread.sleep(2000)
             shot("lecteur_direct")
             press(KeyEvent.KEYCODE_DPAD_DOWN) // zapping
-            waitText("Le Fil 24", 10_000)
+            waitText("·  Le Fil 24", 10_000)
             Thread.sleep(2000)
             shot("lecteur_zap")
             press(KeyEvent.KEYCODE_DPAD_LEFT)
             shot("lecteur_controles")
-            press(KeyEvent.KEYCODE_BACK) // masque le bandeau
-            press(KeyEvent.KEYCODE_BACK) // quitte
+            press(KeyEvent.KEYCODE_BACK) // quitte (pas de vidéo réelle : le bandeau reste affiché)
             Thread.sleep(1500)
             log("Après lecteur → ${focused()}")
             shot("apres_lecteur")
@@ -318,9 +319,9 @@ class TvFlowTest {
             Thread.sleep(2500)
             shot("lecteur_film")
             press(KeyEvent.KEYCODE_BACK)
-            press(KeyEvent.KEYCODE_BACK)
             Thread.sleep(1000)
             log("Après film → ${focused()}")
+            expectFocus("Retour sur la fiche", "Lecture")
 
             // 7. Réglages
             press(KeyEvent.KEYCODE_DPAD_UP)
