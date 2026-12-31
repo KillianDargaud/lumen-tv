@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -57,6 +58,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusManager
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -88,6 +96,8 @@ fun Focusable(
     )
     val c = LocalColors.current
     val interaction = remember { MutableInteractionSource() }
+    var downAt by remember { mutableLongStateOf(0L) }
+    var longFired by remember { mutableStateOf(false) }
     Box(
         modifier
             .zIndex(if (focused) 2f else 0f)
@@ -104,6 +114,31 @@ fun Focusable(
                     focused = it.isFocused
                     onFocusChange?.invoke(it.isFocused)
                 }
+            }
+            .onPreviewKeyEvent { e ->
+                if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                val now = System.currentTimeMillis()
+                when (e.type) {
+                    KeyEventType.KeyDown -> {
+                        if (downAt == 0L) {
+                            downAt = now
+                            longFired = false
+                        } else if (!longFired && onLongClick != null && now - downAt > 600) {
+                            longFired = true
+                            onLongClick()
+                        }
+                    }
+                    KeyEventType.KeyUp -> {
+                        val held = if (downAt == 0L) 0L else now - downAt
+                        downAt = 0L
+                        if (!longFired) {
+                            if (onLongClick != null && held > 600) onLongClick() else onClick()
+                        }
+                        longFired = false
+                    }
+                    else -> {}
+                }
+                true
             }
             .combinedClickable(
                 interactionSource = interaction,
@@ -469,3 +504,16 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     val c = LocalColors.current
     Text(text, color = c.ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, modifier = modifier)
 }
+
+/** Les flèches Haut/Bas sortent d'un champ de texte au lieu d'y rester bloquées. */
+fun Modifier.dpadNav(up: (() -> Unit)? = null, down: (() -> Unit)? = null): Modifier = onPreviewKeyEvent { e ->
+    if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+    when (e.key) {
+        Key.DirectionDown -> if (down != null) { down(); true } else false
+        Key.DirectionUp -> if (up != null) { up(); true } else false
+        else -> false
+    }
+}
+
+fun FocusManager.down() { moveFocus(FocusDirection.Down) }
+fun FocusManager.up() { moveFocus(FocusDirection.Up) }

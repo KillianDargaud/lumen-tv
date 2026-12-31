@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -53,6 +54,8 @@ fun SearchScreen(state: AppState) {
     val c = LocalColors.current
     val v = state.view
     val fr = remember { FocusRequester() }
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     InitialFocus(fr)
     val q = state.searchQuery.trim().lowercase()
     val chans = if (q.length < 2) emptyList() else v.channels.filter { it.name.lowercase().contains(q) }.take(40)
@@ -66,11 +69,13 @@ fun SearchScreen(state: AppState) {
                 singleLine = true,
                 label = { Text("Chaîne, film ou série (le micro de la télécommande marche aussi)") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); fm.down() }),
                 colors = lumenFieldColors(),
                 modifier = Modifier
                     .padding(horizontal = EDGE.dp)
                     .fillMaxWidth()
-                    .focusRequester(fr),
+                    .focusRequester(fr)
+                    .dpadNav(up = { state.topFocus.requestFocus() }, down = { fm.down() }),
             )
         }
         if (q.length >= 2 && chans.isEmpty() && movies.isEmpty() && series.isEmpty()) {

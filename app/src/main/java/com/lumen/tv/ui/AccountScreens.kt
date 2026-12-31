@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -41,6 +42,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -72,6 +75,14 @@ fun LoginScreen(state: AppState) {
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
     val fr = remember { FocusRequester() }
+    val userFr = remember { FocusRequester() }
+    val passFr = remember { FocusRequester() }
+    val btnFr = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun submit() {
+        keyboard?.hide()
+        if (!state.loggingIn) state.login(server, user, pass)
+    }
     InitialFocus(fr)
     Row(Modifier.fillMaxSize()) {
         Box(
@@ -109,18 +120,24 @@ fun LoginScreen(state: AppState) {
                 value = server, onValueChange = { server = it }, singleLine = true,
                 label = { Text("Adresse du serveur (ex. http://exemple.tv:8080)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { userFr.requestFocus() }),
                 colors = lumenFieldColors(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(fr),
+                    .focusRequester(fr)
+                    .dpadNav(down = { userFr.requestFocus() }),
             )
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
                 value = user, onValueChange = { user = it }, singleLine = true,
                 label = { Text("Identifiant") },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { passFr.requestFocus() }),
                 colors = lumenFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(userFr)
+                    .dpadNav(up = { fr.requestFocus() }, down = { passFr.requestFocus() }),
             )
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(
@@ -128,8 +145,12 @@ fun LoginScreen(state: AppState) {
                 label = { Text("Mot de passe") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
                 colors = lumenFieldColors(),
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(passFr)
+                    .dpadNav(up = { userFr.requestFocus() }, down = { btnFr.requestFocus() }),
             )
             state.loginError?.let {
                 Text(it, color = Color(0xFFFF6B6B), fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
@@ -137,8 +158,13 @@ fun LoginScreen(state: AppState) {
             Spacer(Modifier.height(18.dp))
             ActionButton(
                 text = if (state.loggingIn) "Connexion…" else "Se connecter",
-                onClick = { if (!state.loggingIn) state.login(server, user, pass) },
+                onClick = { submit() },
                 primary = true,
+                focusRequester = btnFr,
+            )
+            Text(
+                "Astuce : après le mot de passe, appuie sur OK sur le clavier pour te connecter directement.",
+                color = c.mute, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp),
             )
         }
     }
@@ -243,6 +269,8 @@ fun EditProfileScreen(state: AppState, profile: Profile?) {
     var kid by remember { mutableStateOf(profile?.kid ?: false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val fr = remember { FocusRequester() }
+    val fm = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
     InitialFocus(fr)
     Column(
         Modifier.fillMaxSize(),
@@ -258,9 +286,11 @@ fun EditProfileScreen(state: AppState, profile: Profile?) {
                 value = name, onValueChange = { name = it.take(14) }, singleLine = true,
                 label = { Text("Prénom") }, colors = lumenFieldColors(),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); fm.down() }),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(fr),
+                    .focusRequester(fr)
+                    .dpadNav(down = { fm.down() }),
             )
             Spacer(Modifier.height(16.dp))
             Text("Couleur", color = c.mute, fontSize = 14.sp)
