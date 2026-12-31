@@ -54,28 +54,21 @@ fun SearchScreen(state: AppState) {
     val c = LocalColors.current
     val v = state.view
     val fr = remember { FocusRequester() }
-    val fm = androidx.compose.ui.platform.LocalFocusManager.current
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    var typing by remember { mutableStateOf(false) }
     InitialFocus(fr)
     val q = state.searchQuery.trim().lowercase()
     val chans = if (q.length < 2) emptyList() else v.channels.filter { it.name.lowercase().contains(q) }.take(40)
     val movies = if (q.length < 2) emptyList() else v.movies.filter { it.name.lowercase().contains(q) }.take(60)
     val series = if (q.length < 2) emptyList() else v.series.filter { it.name.lowercase().contains(q) }.take(60)
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(contentPadding = PaddingValues(top = 96.dp, bottom = 48.dp)) {
         item {
-            OutlinedTextField(
-                value = state.searchQuery,
-                onValueChange = { state.searchQuery = it },
-                singleLine = true,
-                label = { Text("Chaîne, film ou série (le micro de la télécommande marche aussi)") },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); fm.down() }),
-                colors = lumenFieldColors(),
-                modifier = Modifier
-                    .padding(horizontal = EDGE.dp)
-                    .fillMaxWidth()
-                    .focusRequester(fr)
-                    .dpadNav(up = { state.topFocus.requestFocus() }, down = { fm.down() }),
+            TvField(
+                "Chaîne, film ou série",
+                state.searchQuery,
+                { typing = true },
+                modifier = Modifier.padding(horizontal = EDGE.dp),
+                focusRequester = fr,
             )
         }
         if (q.length >= 2 && chans.isEmpty() && movies.isEmpty() && series.isEmpty()) {
@@ -92,6 +85,23 @@ fun SearchScreen(state: AppState) {
                 items(series, key = { it.id }) { s -> PosterCard(s.name, s.cover, onClick = { state.go(Screen.SeriesDetail(s)) }) }
             }
         }
+    }
+    if (typing) {
+        TvKeyboard(
+            title = "Rechercher",
+            initial = state.searchQuery,
+            onChange = { state.searchQuery = it },
+            onDone = { t ->
+                state.searchQuery = t
+                typing = false
+                runCatching { fr.requestFocus() }
+            },
+            onClose = {
+                typing = false
+                runCatching { fr.requestFocus() }
+            },
+        )
+    }
     }
 }
 

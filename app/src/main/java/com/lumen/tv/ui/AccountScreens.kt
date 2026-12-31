@@ -74,98 +74,88 @@ fun LoginScreen(state: AppState) {
     var server by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
     var pass by remember { mutableStateOf("") }
-    val fr = remember { FocusRequester() }
-    val userFr = remember { FocusRequester() }
-    val passFr = remember { FocusRequester() }
-    val btnFr = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
+    var editing by remember { mutableStateOf(-1) }
+    val frs = remember { List(4) { FocusRequester() } }
+    InitialFocus(frs[0])
     fun submit() {
-        keyboard?.hide()
         if (!state.loggingIn) state.login(server, user, pass)
     }
-    InitialFocus(fr)
-    Row(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .weight(1.15f)
-                .fillMaxHeight()
-                .background(
-                    Brush.linearGradient(listOf(Color(0xFF2B1A3A), Color(0xFF0B0B10), Color(0xFF13202E))),
-                ),
-            contentAlignment = Alignment.BottomStart,
-        ) {
-            Column(Modifier.padding(56.dp)) {
-                Text("Lumen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                Spacer(Modifier.height(14.dp))
-                Text(
-                    "Toutes tes chaînes,\nau même endroit.",
-                    color = Color.White,
-                    fontSize = 46.sp,
-                    lineHeight = 48.sp,
-                    fontWeight = FontWeight.ExtraBold,
+    Box(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .weight(1.15f)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.linearGradient(listOf(Color(0xFF2B1A3A), Color(0xFF0B0B10), Color(0xFF13202E))),
+                    ),
+                contentAlignment = Alignment.BottomStart,
+            ) {
+                Column(Modifier.padding(56.dp)) {
+                    Text("Lumen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        "Toutes tes chaînes,\nau même endroit.",
+                        color = Color.White,
+                        fontSize = 46.sp,
+                        lineHeight = 48.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                    )
+                }
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(horizontal = 56.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Text("Connexion", color = c.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Les identifiants Xtream Codes de ton abonnement.", color = c.mute, fontSize = 15.sp)
+                Spacer(Modifier.height(18.dp))
+                TvField("Adresse du serveur (ex. http://exemple.tv:8080)", server, { editing = 0 }, focusRequester = frs[0])
+                Spacer(Modifier.height(10.dp))
+                TvField("Identifiant", user, { editing = 1 }, focusRequester = frs[1])
+                Spacer(Modifier.height(10.dp))
+                TvField("Mot de passe", pass, { editing = 2 }, secret = true, focusRequester = frs[2])
+                state.loginError?.let {
+                    Text(it, color = Color(0xFFFF6B6B), fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
+                }
+                Spacer(Modifier.height(18.dp))
+                ActionButton(
+                    text = if (state.loggingIn) "Connexion…" else "Se connecter",
+                    onClick = { submit() },
+                    primary = true,
+                    focusRequester = frs[3],
                 )
             }
         }
-        Column(
-            Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .padding(horizontal = 56.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text("Connexion", color = c.ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Les identifiants Xtream Codes de ton abonnement.", color = c.mute, fontSize = 15.sp)
-            Spacer(Modifier.height(18.dp))
-            OutlinedTextField(
-                value = server, onValueChange = { server = it }, singleLine = true,
-                label = { Text("Adresse du serveur (ex. http://exemple.tv:8080)") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { userFr.requestFocus() }),
-                colors = lumenFieldColors(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(fr)
-                    .dpadNav(down = { userFr.requestFocus() }),
+        if (editing >= 0) {
+            val field = editing
+            androidx.compose.runtime.key(field) {
+            TvKeyboard(
+                title = listOf("Adresse du serveur", "Identifiant", "Mot de passe")[field],
+                initial = listOf(server, user, pass)[field],
+                secret = field == 2,
+                onDone = { t ->
+                    when (field) {
+                        0 -> server = t.trim()
+                        1 -> user = t.trim()
+                        else -> pass = t
+                    }
+                    if (field < 2) editing = field + 1
+                    else {
+                        editing = -1
+                        if (server.isNotBlank() && user.isNotBlank() && pass.isNotBlank()) submit()
+                        runCatching { frs[3].requestFocus() }
+                    }
+                },
+                onClose = {
+                    editing = -1
+                    runCatching { frs[field].requestFocus() }
+                },
             )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = user, onValueChange = { user = it }, singleLine = true,
-                label = { Text("Identifiant") },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { passFr.requestFocus() }),
-                colors = lumenFieldColors(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(userFr)
-                    .dpadNav(up = { fr.requestFocus() }, down = { passFr.requestFocus() }),
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = pass, onValueChange = { pass = it }, singleLine = true,
-                label = { Text("Mot de passe") },
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { submit() }),
-                colors = lumenFieldColors(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(passFr)
-                    .dpadNav(up = { userFr.requestFocus() }, down = { btnFr.requestFocus() }),
-            )
-            state.loginError?.let {
-                Text(it, color = Color(0xFFFF6B6B), fontSize = 15.sp, modifier = Modifier.padding(top = 12.dp))
             }
-            Spacer(Modifier.height(18.dp))
-            ActionButton(
-                text = if (state.loggingIn) "Connexion…" else "Se connecter",
-                onClick = { submit() },
-                primary = true,
-                focusRequester = btnFr,
-            )
-            Text(
-                "Astuce : après le mot de passe, appuie sur OK sur le clavier pour te connecter directement.",
-                color = c.mute, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp),
-            )
         }
     }
 }
@@ -268,10 +258,10 @@ fun EditProfileScreen(state: AppState, profile: Profile?) {
     var color by remember { mutableStateOf(profile?.color ?: ProfileColors[state.profiles.size % ProfileColors.size]) }
     var kid by remember { mutableStateOf(profile?.kid ?: false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var editingName by remember { mutableStateOf(false) }
     val fr = remember { FocusRequester() }
-    val fm = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
     InitialFocus(fr)
+    Box(Modifier.fillMaxSize()) {
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -282,16 +272,7 @@ fun EditProfileScreen(state: AppState, profile: Profile?) {
         Avatar(name.ifBlank { "?" }, color, 110.dp, 44)
         Spacer(Modifier.height(20.dp))
         Column(Modifier.width(460.dp)) {
-            OutlinedTextField(
-                value = name, onValueChange = { name = it.take(14) }, singleLine = true,
-                label = { Text("Prénom") }, colors = lumenFieldColors(),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { keyboard?.hide(); fm.down() }),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(fr)
-                    .dpadNav(down = { fm.down() }),
-            )
+            TvField("Prénom", name, { editingName = true }, focusRequester = fr)
             Spacer(Modifier.height(16.dp))
             Text("Couleur", color = c.mute, fontSize = 14.sp)
             Spacer(Modifier.height(8.dp))
@@ -330,6 +311,22 @@ fun EditProfileScreen(state: AppState, profile: Profile?) {
                 }
             }
         }
+    }
+    if (editingName) {
+        TvKeyboard(
+            title = "Prénom du profil",
+            initial = name,
+            onDone = { t ->
+                name = t.trim().take(14)
+                editingName = false
+                runCatching { fr.requestFocus() }
+            },
+            onClose = {
+                editingName = false
+                runCatching { fr.requestFocus() }
+            },
+        )
+    }
     }
 }
 
