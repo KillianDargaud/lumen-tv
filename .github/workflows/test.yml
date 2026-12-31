@@ -41,7 +41,7 @@ jobs:
             gradle :app:connectedDebugAndroidTest --no-daemon || echo "TESTS_FAILED" > failed.txt
             mkdir -p out/shots
             adb pull /data/local/tmp/shots out/ || true
-            adb logcat -d -s LUMENTEST:* AndroidRuntime:E > out/report.txt || true
+            adb logcat -d -s LUMENTEST:* LUMENKEY:* AndroidRuntime:E > out/report.txt || true
             echo '===== RAPPORT ====='
             cat out/report.txt || true
       - name: Publier les captures sur la branche resultats

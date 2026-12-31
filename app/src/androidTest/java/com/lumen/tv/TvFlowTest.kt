@@ -136,6 +136,27 @@ class TvFlowTest {
         compose.waitForIdle()
     }
 
+    private val kb = listOf("1234567890", "azertyuiop", "qsdfghjklm", "#wxcvbn./:", "-_@#&?=!+*")
+
+    /** Tape un texte avec les flèches et OK sur le clavier de l'appli (part de « a »). */
+    private fun typeOnScreen(text: String) {
+        var r = 1
+        var c = 0
+        for (ch in text) {
+            val tr = kb.indexOfFirst { it.indexOf(ch) >= 0 && !(it.startsWith("#") && ch == '#') }
+            val tc = kb[tr].indexOf(ch)
+            while (r < tr) { press(KeyEvent.KEYCODE_DPAD_DOWN); r++ }
+            while (r > tr) { press(KeyEvent.KEYCODE_DPAD_UP); r-- }
+            while (c < tc) { press(KeyEvent.KEYCODE_DPAD_RIGHT); c++ }
+            while (c > tc) { press(KeyEvent.KEYCODE_DPAD_LEFT); c-- }
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+        }
+        // retour sur la ligne du bas, touche OK (colonne 4)
+        while (r < 5) { press(KeyEvent.KEYCODE_DPAD_DOWN); r++ }
+        c = c.coerceAtMost(3)
+        while (c < 3) { press(KeyEvent.KEYCODE_DPAD_RIGHT); c++ }
+    }
+
     private fun focused(): String = try {
         compose.onAllNodes(isFocused()).fetchSemanticsNodes().joinToString(" | ") { n ->
             val t = n.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text } ?: ""
@@ -192,36 +213,19 @@ class TvFlowTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         waitText("Flèches : choisir")
         shot("clavier")
-        inst.sendStringSync("http://127.0.0.1:${server.port}")
+        typeOnScreen("http://127.0.0.1:${server.port}")
         compose.waitForIdle()
         shot("clavier_serveur")
         log("Clavier serveur → ${screenTexts()}")
-        // Valider avec la touche OK du clavier à l'écran (ligne 6, 4e touche)
-        press(KeyEvent.KEYCODE_DPAD_DOWN, 5)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT, 3)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        press(KeyEvent.KEYCODE_DPAD_CENTER) // OK
         // Le clavier se rouvre pour l'identifiant
         waitText("Identifiant")
-        inst.sendStringSync("demo")
-        press(KeyEvent.KEYCODE_DPAD_DOWN, 5)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT, 3)
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        // Mot de passe en tapant les touches à l'écran : d, e, m, o
+        typeOnScreen("demo")
+        press(KeyEvent.KEYCODE_DPAD_CENTER) // OK
         Thread.sleep(800)
-        press(KeyEvent.KEYCODE_DPAD_DOWN) // ligne q s d f
-        press(KeyEvent.KEYCODE_DPAD_RIGHT, 2)
-        press(KeyEvent.KEYCODE_DPAD_CENTER) // d
-        press(KeyEvent.KEYCODE_DPAD_UP) // ligne a z e
-        press(KeyEvent.KEYCODE_DPAD_CENTER) // e
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT, 7)
-        press(KeyEvent.KEYCODE_DPAD_CENTER) // m
-        press(KeyEvent.KEYCODE_DPAD_UP)
-        press(KeyEvent.KEYCODE_DPAD_LEFT, 1)
-        press(KeyEvent.KEYCODE_DPAD_CENTER) // o
+        typeOnScreen("demo")
         shot("clavier_motdepasse")
         log("Clavier mot de passe → ${screenTexts()}")
-        press(KeyEvent.KEYCODE_DPAD_DOWN, 4) // ligne du bas, colonne coincée sur « OK »
         press(KeyEvent.KEYCODE_DPAD_CENTER) // OK → connexion
 
         // 3. Profils

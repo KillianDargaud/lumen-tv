@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -116,7 +117,8 @@ fun TvKeyboard(
 
     LaunchedEffect(Unit) {
         delay(60)
-        runCatching { fr.requestFocus() }
+        val r = runCatching { fr.requestFocus() }
+        android.util.Log.d("LUMENKEY", "clavier '$title' focus demandé : ${r.isSuccess} ${r.exceptionOrNull()?.message ?: ""}")
     }
     BackHandler { onClose() }
 
@@ -141,8 +143,10 @@ fun TvKeyboard(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.75f))
             .focusRequester(fr)
+            .onFocusChanged { android.util.Log.d("LUMENKEY", "clavier '$title' focus=${it.isFocused}") }
             .focusable()
             .onPreviewKeyEvent { e ->
+                android.util.Log.d("LUMENKEY", "clavier '$title' ${e.type} ${e.key} avant=($row,$col)")
                 if (e.key == Key.Back) return@onPreviewKeyEvent false
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
                 when (e.key) {

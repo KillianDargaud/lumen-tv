@@ -132,6 +132,7 @@ fun Focusable(
                         val held = if (downAt == 0L) 0L else now - downAt
                         downAt = 0L
                         if (!longFired) {
+                            android.util.Log.d("LUMENKEY", "Focusable OK (maintenu ${held} ms)")
                             if (onLongClick != null && held > 600) onLongClick() else onClick()
                         }
                         longFired = false
